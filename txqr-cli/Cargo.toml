@@ -1,0 +1,15 @@
+[package]
+name = "txqr-cli"
+description = "Transfer data via animated QR codes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "txqr"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+txqr = { workspace = true, features = ["qr"] }
+
