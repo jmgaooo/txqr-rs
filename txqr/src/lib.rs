@@ -6,7 +6,7 @@
 //! Two block schemes:
 //!
 //! * [`fast`] — RaptorQ (RFC 6330). Any `k` received frames reconstruct the payload.
-//! * [`compat`] — byte-for-byte `github.com/divan/txqr`, for the original Go CLI and the iOS
+//! * [`compat`] — byte-for-byte `github.com/divan/txqr`, for the original Go version
 //!   reader.
 //!
 //! ```
