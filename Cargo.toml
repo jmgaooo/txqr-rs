@@ -6,9 +6,12 @@ members = ["txqr", "txqr-cli"]
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
+repository = "https://github.com/fantasyzhjk/txqr-rs"
+keywords = ["qr", "fountain-code", "raptorq", "txqr", "air-gap"]
+categories = ["encoding", "multimedia::images"]
 
 [workspace.dependencies]
-txqr = { path = "txqr", default-features = false }
+txqr = { version = "0.1.0", path = "txqr", default-features = false }
 
 [profile.release]
 lto = "thin"

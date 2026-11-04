@@ -1,6 +1,6 @@
 //! Acceptance gate: Compat has to stay byte-for-byte identical to `github.com/divan/txqr`.
 //!
-//! The golden files under `tests/Txqr.Tests/testdata/compat` were produced by that library
+//! The golden files under `testdata/compat` were produced by that library
 //! (Go 1.27, gofountain as pinned in its go.mod) and are the only thing pinning the wire
 //! format down. File layout: `TXQRGOLD`, `u32 LE` frame count, then `u32 LE` length + bytes
 //! per frame.
@@ -26,7 +26,7 @@ fn golden_data(size: usize, seed: u32) -> Vec<u8> {
 
 fn read_golden(file: &str) -> Vec<Vec<u8>> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/Txqr.Tests/testdata/compat")
+        .join("testdata/compat")
         .join(file);
     let raw = fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
 

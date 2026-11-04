@@ -41,7 +41,7 @@ fn header(frame: &[u8]) -> (usize, usize, usize) {
 
 fn read_golden(file: &str) -> Vec<Vec<u8>> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/Txqr.Tests/testdata/fast")
+        .join("testdata/fast")
         .join(file);
     let raw = fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
 
