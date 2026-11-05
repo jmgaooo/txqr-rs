@@ -1,9 +1,11 @@
 //! The wire frame and the front end that routes to one of the two schemes.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use thiserror::Error;
 
+use crate::compress;
 use crate::frame::Frame;
 use crate::{compat, fast};
 
@@ -30,6 +32,8 @@ pub enum Error {
     Integrity(&'static str),
     #[error("transfer is not complete")]
     Incomplete,
+    #[error("payload decompression failed: {0}")]
+    Decompress(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -39,6 +43,7 @@ pub struct Encoder {
     chunk_len: usize,
     scheme: Scheme,
     redundancy: f64,
+    compressed: bool,
 }
 
 impl Encoder {
@@ -49,18 +54,39 @@ impl Encoder {
             chunk_len,
             scheme,
             redundancy,
+            compressed: false,
         }
     }
 
+    /// Compress the payload before framing. Ignored for [`Scheme::Compat`], whose output has
+    /// to stay byte-for-byte the Go encoder's. No-op without the `compress` feature.
+    pub fn compressed(mut self, compressed: bool) -> Self {
+        self.compressed = compressed;
+        self
+    }
+
     pub fn encode(&self, data: &[u8]) -> Result<Vec<Vec<u8>>> {
+        self.encode_with_len(data).map(|(frames, _)| frames)
+    }
+
+    /// [`encode`](Self::encode), plus how many bytes the frames actually carry after
+    /// compression.
+    pub fn encode_with_len(&self, data: &[u8]) -> Result<(Vec<Vec<u8>>, usize)> {
         if self.chunk_len == 0 {
             return Err(Error::InvalidChunkLen);
         }
 
-        match self.scheme {
-            Scheme::Fast => fast::encode(data, self.chunk_len, self.redundancy),
-            Scheme::Compat => Ok(compat::encode(data, self.chunk_len)),
-        }
+        // Compat is byte-for-byte the Go output by definition, so it is never repacked.
+        let payload: Cow<[u8]> = match self.scheme {
+            Scheme::Fast if self.compressed => Cow::Owned(compress::pack(data)),
+            _ => Cow::Borrowed(data),
+        };
+
+        let frames = match self.scheme {
+            Scheme::Fast => fast::encode(&payload, self.chunk_len, self.redundancy),
+            Scheme::Compat => Ok(compat::encode(&payload, self.chunk_len)),
+        };
+        Ok((frames?, payload.len()))
     }
 }
 
@@ -188,7 +214,7 @@ impl Decoder {
             return Ok(false);
         }
 
-        self.data = Some(engine.assemble()?);
+        self.data = Some(compress::unpack(&engine.assemble()?)?);
         Ok(true)
     }
 }

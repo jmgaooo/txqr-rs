@@ -9,6 +9,10 @@
 //! * [`compat`] — byte-for-byte `github.com/divan/txqr`, for the original Go version
 //!   reader.
 //!
+//! With the `compress` feature the payload is deflate-compressed before it is framed, and
+//! unpacked again by the receiver. `Compat` is never compressed: that scheme's output has to
+//! stay identical to the Go encoder's.
+//!
 //! ```
 //! use txqr::{Decoder, Encoder, Scheme};
 //!
@@ -26,6 +30,7 @@
 #![forbid(unsafe_code)]
 
 mod compat;
+mod compress;
 mod fast;
 mod frame;
 mod protocol;

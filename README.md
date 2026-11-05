@@ -14,7 +14,8 @@ Inspired by [divan/txqr](https://github.com/divan/txqr). The sender chunks the p
 
 - **Dual Transmission Schemes**:
   - **`Fast` (Default)**: Employs **RaptorQ (RFC 6330)** forward error correction with CRC32 integrity verification. Operates on raw binary data, offering faster decode throughput and near-optimal packet recovery (any $k$ frames reconstruct the payload).
-  - **`Compat`**: Byte-for-byte compatible with the original Go implementation (`github.com/divan/txqr`). Replicates the exact Luby Transform (LT) distribution, base64 framing, and Go `math/rand` PRNG sequence.
+  - **`Compat`**: Byte-for-byte compatible with the original Go implementation (`github.com/divan/txqr`). Replicates the exact Luby Transform (LT) distribution, base64 framing, and Go `math/rand` PRNG sequence. No compression.
+- **Optional Compression**: With the `compress` feature (on by default), `Fast` payloads can be deflate-compressed before framing (skipped when the data cannot shrink, such as JPEG or archives) and are unpacked again by the receiver. The marker travels inside the payload, so a receiver needs no matching setting.
 - **Modular**:
   - `txqr`: Core engine. QR rendering, scanning, and GIF compilation live under the `qr` feature flag (enabled by default). Disable default features for a lean, zero-graphics protocol codec.
   - `txqr-cli`: Standalone CLI tool (`txqr`) for encoding and decoding files.
@@ -63,6 +64,7 @@ txqr encode payload.bin -o transfer.gif --split 120 --fps 5 --redundancy 0.5 --s
 | `--ecc` | `m` | QR error correction level (`l`, `m`, `q`, `h`) |
 | `--redundancy` | `0.5` | Fountain code overhead ratio (e.g. 0.5 adds 50% repair frames) |
 | `--compat` | `false` | Emit legacy Go txqr wire format |
+| `--compress` | `false` | Deflate-compress the payload before framing |
 
 ### Decode from GIF or Image
 
@@ -85,8 +87,11 @@ Add `txqr` to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-# Full features: QR rendering, recognition, and GIF assembly
+# Full features: QR rendering, recognition, GIF assembly, and payload compression
 txqr = "0.1"
+
+# Or pick what you need
+# txqr = { version = "0.1", default-features = false, features = ["qr", "compress"] }
 
 # Protocol only (zero image dependencies):
 # txqr = { version = "0.1", default-features = false }
@@ -105,6 +110,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .chunk_len(100)           // Bytes per frame
         .scheme(Scheme::Fast)     // Scheme::Fast or Scheme::Compat
         .redundancy(0.5)          // 50% extra repair frames
+        .compressed(true)         // Deflate the payload first (Fast only, needs the feature)
         .fps(5)                   // Animation frame rate
         .size(300)                // Image size in pixels
         .build()?;
@@ -124,7 +130,7 @@ fn main() -> Result<(), txqr::Error> {
     let data = b"Confidential air-gapped message";
 
     // 1. Encode into fountain wire frames
-    let encoder = Encoder::new(64, Scheme::Fast, 0.5);
+    let encoder = Encoder::new(64, Scheme::Fast, 0.5).compressed(true);
     let frames = encoder.encode(data)?;
 
     // 2. Decode frames (tolerates arbitrary reordering and packet loss)
@@ -158,7 +164,9 @@ blockCode/chunkLen/total|payload
 - `chunkLen`: Symbol size in bytes.
 - `total`: Total transfer size in bytes (`CRC32(data) + data` for `Fast`; Base64 length for `Compat`).
 - `|`: Header delimiter.
-- `payload`: Raw binary slice for this frame.
+- `payload`: Raw binary slice for this frame. With the `compress` feature and `--compress`/`compressed(true)`, the whole transfer payload (before chunking) is deflate-compressed and prefixed with `TQf1` + the original length as 4 little-endian bytes; the receiver unpacks it after reassembly. `Compat` never compresses.
+
+> A compressed stream is not readable by a receiver built without the `compress` feature.
 
 ## License
 

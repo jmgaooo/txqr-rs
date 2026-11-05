@@ -10,16 +10,21 @@ categories.workspace = true
 readme = "../README.md"
 
 [features]
-default = ["qr"]
+default = ["qr", "compress"]
 
 # QR encoding, recognition and GIF output. Turn it off to depend on the protocol alone.
 qr = ["dep:gif", "dep:image", "dep:qrcode", "dep:rqrr"]
+
+# Deflate-compress the payload before framing (Fast only; Compat stays byte-for-byte Go).
+compress = ["dep:flate2"]
 
 [dependencies]
 base64 = "0.23"
 crc32fast = "1.5"
 raptorq = "2.0"
 thiserror = "2"
+
+flate2 = { version = "1", optional = true }
 
 gif = { version = "0.14", optional = true }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"], optional = true }

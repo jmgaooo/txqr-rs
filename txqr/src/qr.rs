@@ -216,6 +216,7 @@ pub struct QrGifBuilder {
     chunk_len: usize,
     scheme: crate::Scheme,
     redundancy: f64,
+    compressed: bool,
     error_correction: ErrorCorrection,
     size: u32,
     quiet_zone: u32,
@@ -236,6 +237,7 @@ impl QrGifBuilder {
             chunk_len: 100,
             scheme: crate::Scheme::Fast,
             redundancy: 0.5,
+            compressed: false,
             error_correction: ErrorCorrection::M,
             size: 300,
             quiet_zone: 4,
@@ -277,6 +279,14 @@ impl QrGifBuilder {
         self
     }
 
+    /// Compress raw data before framing (Fast only, ignored for [`crate::Scheme::Compat`]).
+    /// Default off; the flag does nothing without the `compress` feature or when the payload
+    /// cannot shrink.
+    pub fn compressed(mut self, compressed: bool) -> Self {
+        self.compressed = compressed;
+        self
+    }
+
     /// QR error correction level. Default [`ErrorCorrection::M`].
     pub fn error_correction(mut self, error_correction: ErrorCorrection) -> Self {
         self.error_correction = error_correction;
@@ -315,6 +325,7 @@ impl QrGifBuilder {
         let matrices = match self.input {
             Input::Data(data) => {
                 let frames = crate::Encoder::new(self.chunk_len, self.scheme, self.redundancy)
+                    .compressed(self.compressed)
                     .encode(&data)
                     .map_err(QrError::Protocol)?;
                 frames

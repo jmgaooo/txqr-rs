@@ -48,6 +48,9 @@ struct EncodeArgs {
     /// Use the original Go txqr block layout (for old readers)
     #[arg(long)]
     compat: bool,
+    /// Deflate-compress the payload before framing (ignored with --compat)
+    #[arg(long)]
+    compress: bool,
 }
 
 #[derive(Args)]
@@ -113,6 +116,7 @@ fn encode(args: EncodeArgs) -> Result<(), Box<dyn std::error::Error>> {
             Scheme::Fast
         })
         .redundancy(args.redundancy)
+        .compressed(args.compress)
         .error_correction(args.ecc.into())
         .size(args.size)
         .fps(args.fps)
